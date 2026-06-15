@@ -11,14 +11,18 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import Modal from "@/components/ui/Modal";
 import InputField from "@/components/ui/InputField";
 import MarkdownRenderer from "@/components/agents/MarkdownRenderer";
-import SlideDeckPreview from "@/components/agents/SlideDeckPreview";
-import MermaidPreview from "@/components/diagrams/MermaidPreview";
+import DiagramEditor from "@/components/diagrams/DiagramEditor";
+import SlideEditor from "@/components/slides/SlideEditor";
+import DashboardPreview from "@/components/datalens/DashboardPreview";
 import ExportMenu from "@/components/agents/ExportMenu";
 import VersionHistoryPanel, { type VersionItem } from "@/components/workspace/VersionHistoryPanel";
 import { useToast } from "@/components/ui/toast";
 import { DOCUMENT_TYPE_BADGE, DOCUMENT_TYPE_LABELS } from "@/lib/utils/constants";
 import { formatDateTime } from "@/lib/utils/dates";
-import type { DocumentRow, SlideDeck } from "@/lib/types";
+import { parseSceneDocument } from "@/lib/diagrams/excalidraw-utils";
+import { toEditableDeck } from "@/lib/slides/deck";
+import { parseDashboardDoc } from "@/lib/datalens/dashboard";
+import type { DocumentRow, EditableDeck } from "@/lib/types";
 import { cn } from "@/lib/utils/cn";
 
 interface DocumentDetailProps {
@@ -41,14 +45,29 @@ export default function DocumentDetail({ initialDocument, initialVersions }: Doc
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [working, setWorking] = useState(false);
 
-  const parsedDeck = useMemo<SlideDeck | null>(() => {
+  const editableDeck = useMemo<EditableDeck | null>(() => {
     if (document.type !== "slides") return null;
-    try {
-      return JSON.parse(document.content) as SlideDeck;
-    } catch {
-      return null;
-    }
+    return toEditableDeck(document.content);
   }, [document.type, document.content]);
+
+  const diagramScene = useMemo(
+    () => (document.type === "diagram" ? parseSceneDocument(document.content) : null),
+    [document.type, document.content]
+  );
+
+  const dashboard = useMemo(
+    () => (document.type === "datalens" ? parseDashboardDoc(document.content) : null),
+    [document.type, document.content]
+  );
+
+  // Documents edited on a dedicated canvas (diagrams, slides, dashboards)
+  // manage their own save flow instead of the plain text editor.
+  const isCanvasType = document.type === "diagram" || document.type === "slides" || dashboard !== null;
+
+  const handleEditorSave = (content: string) => {
+    setDraft(content);
+    setSaveVersionOpen(true);
+  };
 
   const refreshVersions = async () => {
     try {
@@ -218,34 +237,38 @@ export default function DocumentDetail({ initialDocument, initialVersions }: Doc
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="glass flex rounded-[10px] p-0.5 shadow-purple-sm">
-            {(["preview", "edit"] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => setMode(value)}
-                className={cn(
-                  "flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-xs font-bold transition",
-                  mode === value ? "gradient-primary text-white shadow-purple-sm" : "text-muted hover:text-ink"
-                )}
-              >
-                {value === "preview" ? <Eye size={12} /> : <Pencil size={12} />}
-                {value === "preview" ? "Preview" : "Edit"}
-              </button>
-            ))}
-          </div>
-          <ExportMenu
-            title={document.title}
-            content={document.content}
-            documentId={document.id}
-            documentType={document.type}
-            svgMarkup={svgMarkup}
-          />
-          {mode === "edit" ? (
-            <GradientButton size="sm" onClick={() => setSaveVersionOpen(true)} disabled={draft === document.content}>
-              <Save size={13} />
-              Save new version
-            </GradientButton>
+          {!isCanvasType ? (
+            <>
+              <div className="glass flex rounded-[10px] p-0.5 shadow-purple-sm">
+                {(["preview", "edit"] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setMode(value)}
+                    className={cn(
+                      "flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-xs font-bold transition",
+                      mode === value ? "gradient-primary text-white shadow-purple-sm" : "text-muted hover:text-ink"
+                    )}
+                  >
+                    {value === "preview" ? <Eye size={12} /> : <Pencil size={12} />}
+                    {value === "preview" ? "Preview" : "Edit"}
+                  </button>
+                ))}
+              </div>
+              <ExportMenu
+                title={document.title}
+                content={document.content}
+                documentId={document.id}
+                documentType={document.type}
+                svgMarkup={svgMarkup}
+              />
+              {mode === "edit" ? (
+                <GradientButton size="sm" onClick={() => setSaveVersionOpen(true)} disabled={draft === document.content}>
+                  <Save size={13} />
+                  Save new version
+                </GradientButton>
+              ) : null}
+            </>
           ) : null}
           <GlassButton size="sm" onClick={() => setDeleteOpen(true)} className="!text-red-600">
             <Trash2 size={13} />
@@ -257,30 +280,51 @@ export default function DocumentDetail({ initialDocument, initialVersions }: Doc
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         {/* Content */}
         <div className="lg:col-span-2">
-          <div className="rounded-card-lg border border-line bg-surface shadow-purple-sm">
-            <div className="px-5 py-5">
-              {mode === "edit" ? (
-                <textarea
-                  value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
-                  rows={26}
-                  spellCheck={false}
-                  className="w-full resize-y rounded-[8px] border border-line bg-[#fbfaff] px-4 py-3 font-mono text-xs leading-relaxed text-gray-800 outline-none transition focus:border-brand focus:ring-2 focus:ring-soft"
-                />
-              ) : document.type === "slides" && parsedDeck ? (
-                <SlideDeckPreview deck={parsedDeck} />
-              ) : document.type === "diagram" ? (
-                <div className="space-y-4">
-                  <MermaidPreview code={document.content} onRendered={setSvgMarkup} />
-                  <pre className="overflow-x-auto rounded-card border border-line bg-[#f8f7fc] px-4 py-3 text-[11.5px] leading-relaxed text-gray-800">
-                    {document.content}
-                  </pre>
-                </div>
-              ) : (
-                <MarkdownRenderer content={document.content} />
-              )}
+          {document.type === "diagram" ? (
+            <div className="overflow-hidden rounded-card-lg border border-line bg-surface shadow-purple-sm">
+              <DiagramEditor
+                initialScene={diagramScene}
+                seedMermaid={diagramScene ? null : document.content}
+                title={document.title}
+                documentId={document.id}
+                saveLabel="Save new version"
+                busy={working}
+                onSave={handleEditorSave}
+                height={600}
+              />
             </div>
-          </div>
+          ) : document.type === "slides" && editableDeck ? (
+            <div className="overflow-hidden rounded-card-lg border border-line bg-surface shadow-purple-sm">
+              <SlideEditor
+                initialDeck={editableDeck}
+                title={document.title}
+                documentId={document.id}
+                saveLabel="Save new version"
+                busy={working}
+                onSave={handleEditorSave}
+              />
+            </div>
+          ) : dashboard ? (
+            <div className="overflow-hidden rounded-card-lg border border-line bg-surface shadow-purple-sm">
+              <DashboardPreview dashboard={dashboard} />
+            </div>
+          ) : (
+            <div className="rounded-card-lg border border-line bg-surface shadow-purple-sm">
+              <div className="px-5 py-5">
+                {mode === "edit" ? (
+                  <textarea
+                    value={draft}
+                    onChange={(event) => setDraft(event.target.value)}
+                    rows={26}
+                    spellCheck={false}
+                    className="w-full resize-y rounded-[8px] border border-line bg-[#fbfaff] px-4 py-3 font-mono text-xs leading-relaxed text-gray-800 outline-none transition focus:border-brand focus:ring-2 focus:ring-soft"
+                  />
+                ) : (
+                  <MarkdownRenderer content={document.content} />
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Version history */}

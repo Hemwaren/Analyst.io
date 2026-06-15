@@ -148,6 +148,129 @@ export interface DataLensResult {
   chart?: ChartSpec | null;
 }
 
+// ------------------------------------------------------------
+// Diagram Builder (Excalidraw) scene persistence
+// ------------------------------------------------------------
+// Diagram documents store an Excalidraw scene so they reopen fully editable.
+// Legacy diagram documents may instead hold raw Mermaid text.
+export interface ExcalidrawScene {
+  kind: "excalidraw-scene";
+  version: 1;
+  elements: unknown[];
+  appState?: Record<string, unknown>;
+  files?: Record<string, unknown>;
+  // Original Mermaid source kept for reference and re-seeding.
+  mermaid?: string;
+}
+
+// ------------------------------------------------------------
+// Slide Editor (in-app PowerPoint-style) structures
+// ------------------------------------------------------------
+export interface SlideTheme {
+  primary: string;
+  accent: string;
+  background: string;
+  text: string;
+  fontFamily: string;
+  logo?: string;
+}
+
+export type SlideElementType = "heading" | "subheading" | "text" | "bullets" | "shape" | "image" | "image-placeholder";
+export type SlideShape = "rect" | "ellipse" | "line" | "bar";
+
+export interface SlideElement {
+  id: string;
+  type: SlideElementType;
+  // Position and size as percentages of the slide (0-100) for resolution independence.
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  text?: string;
+  bullets?: string[];
+  fontSize?: number;
+  fontWeight?: number;
+  color?: string;
+  align?: "left" | "center" | "right";
+  fill?: string;
+  shape?: SlideShape;
+  src?: string;
+  rotation?: number;
+}
+
+export type SlideLayout =
+  | "title"
+  | "title-bullets"
+  | "two-column"
+  | "section"
+  | "quote"
+  | "stat"
+  | "closing";
+
+export interface EditableSlide {
+  id: string;
+  layout: SlideLayout;
+  elements: SlideElement[];
+  speakerNotes?: string;
+  background?: string;
+}
+
+export interface EditableDeck {
+  kind: "editable-deck";
+  version: 1;
+  title: string;
+  subtitle?: string;
+  audience?: string;
+  theme: SlideTheme;
+  slides: EditableSlide[];
+}
+
+// Semantic deck the Slide Agent returns before layout expansion.
+export interface SemanticSlide {
+  layout: SlideLayout;
+  title: string;
+  subtitle?: string;
+  bullets?: string[];
+  columnA?: string[];
+  columnB?: string[];
+  columnATitle?: string;
+  columnBTitle?: string;
+  stat?: string;
+  statCaption?: string;
+  quote?: string;
+  attribution?: string;
+  speakerNotes?: string;
+  suggestedVisual?: string;
+}
+
+export interface SemanticDeck {
+  title: string;
+  subtitle?: string;
+  audience?: string;
+  palette?: { primary?: string; accent?: string; background?: string };
+  slides: SemanticSlide[];
+}
+
+// ------------------------------------------------------------
+// DataLens dashboard persistence
+// ------------------------------------------------------------
+export interface DashboardWidget {
+  id: string;
+  title: string;
+  spec: ChartSpec;
+  // Aggregated points stored so a saved dashboard renders without raw data.
+  data: { name: string; value: number }[];
+  layout: { x: number; y: number; w: number; h: number };
+}
+
+export interface DashboardDoc {
+  kind: "datalens-dashboard";
+  version: 1;
+  title: string;
+  datasetName: string;
+  widgets: DashboardWidget[];
+}
+
 // Dataset profile computed client side from an uploaded file.
 export type ColumnType = "number" | "text" | "date" | "boolean";
 

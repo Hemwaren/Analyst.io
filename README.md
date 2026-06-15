@@ -39,6 +39,15 @@ Each agent module declares its identity, role, goal, input schema with required 
 
 Model routing lives in `lib/agents/core/model-router.ts` and can be overridden with `OPENAI_MODEL_LARGE` and `OPENAI_MODEL_SMALL`.
 
+## Interactive editors and agentic Copilot
+
+Four modules go beyond generation into direct, editable interaction:
+
+- **Diagram Builder** uses an Excalidraw canvas (`components/diagrams/DiagramEditor.tsx`). The Diagram Agent produces Mermaid, which is converted to editable shapes via `@excalidraw/mermaid-to-excalidraw`. Diagrams save as an editable scene (JSON), so reopening a saved diagram drops you back into a fully editable whiteboard. Export to SVG or PNG, or start from a blank canvas.
+- **Slide Editor** is an in-app, PowerPoint-style editor (`components/slides/SlideEditor.tsx`). The Slide Agent returns semantic, layout-aware slides (`lib/slides/deck.ts` expands them into positioned elements) and honours a brand guideline plus exact brand colours. Drag, resize, restyle, and retype every element, add slides, then export a vector PDF. Saved decks reopen editable.
+- **DataLens** auto-recommends charts from a cleaned dataset (`lib/datalens/recommend.ts`) and adds a drag-and-drop dashboard builder (`components/datalens/DashboardBuilder.tsx`, react-grid-layout) to mock a BI dashboard. Saved dashboards store their aggregated data, so they render without the raw file.
+- **Agentic Copilot** is a tool-calling loop (`lib/agents/core/agentic-runner.ts`) that searches and reads your real workspace through RAG (`lib/agents/rag/*`, OpenAI embeddings + Supabase pgvector). Documents are embedded on save; Copilot grounds chat answers in your documents and cites its sources. Requires `supabase/agentic.sql`; degrades gracefully without it.
+
 Every run, successful or failed, is logged to the `agent_runs` table with input, output, status, model, and token counts.
 
 ## Tech stack
@@ -66,6 +75,7 @@ npm install
    - `supabase/schema.sql`
    - `supabase/rls-policies.sql`
    - `supabase/seed-none.sql` (intentionally empty: this app ships with no mock data)
+   - `supabase/agentic.sql` (optional but recommended: enables Copilot RAG over your workspace via pgvector; the app runs fine without it and Copilot simply answers without workspace grounding)
 3. In Authentication settings, configure the Site URL (http://localhost:3000 for local dev). Email confirmation can be on or off; both flows are supported.
 
 ### 3. Configure environment variables
@@ -121,5 +131,5 @@ lib/
   datalens/             parsing, profiling, aggregation
   validators/           API request validation helpers
   utils/                constants, dates, navigation, stats
-supabase/               schema.sql, rls-policies.sql, seed-none.sql
+supabase/               schema.sql, rls-policies.sql, seed-none.sql, agentic.sql
 ```

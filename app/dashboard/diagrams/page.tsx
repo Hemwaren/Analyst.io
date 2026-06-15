@@ -1,34 +1,32 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import { Check, Copy, Download, Eraser, Save, Sparkles } from "lucide-react";
+import { useState } from "react";
+import { Eraser, PencilRuler, Sparkles, Workflow } from "lucide-react";
 import Breadcrumb from "@/components/ui/Breadcrumb";
 import TextareaField from "@/components/ui/TextareaField";
 import SelectField from "@/components/ui/SelectField";
 import GradientButton from "@/components/ui/GradientButton";
 import GlassButton from "@/components/ui/GlassButton";
-import EmptyState from "@/components/ui/EmptyState";
 import LoadingState from "@/components/ui/LoadingState";
 import ErrorState from "@/components/ui/ErrorState";
-import MermaidPreview from "@/components/diagrams/MermaidPreview";
+import DiagramEditor from "@/components/diagrams/DiagramEditor";
 import SaveToWorkspaceDialog from "@/components/agents/SaveToWorkspaceDialog";
 import { useToast } from "@/components/ui/toast";
 import { validateAgentInput } from "@/lib/agents/core/input-validator";
 import { diagramAgent, DIAGRAM_TYPES } from "@/lib/agents/diagram-agent";
-import { runExport } from "@/lib/exports";
-import { Workflow } from "lucide-react";
 
 export default function DiagramsPage() {
   const { toast } = useToast();
   const [values, setValues] = useState<Record<string, string>>({ diagramType: "process-flow", direction: "TD" });
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [code, setCode] = useState("");
-  const [svgMarkup, setSvgMarkup] = useState<string | null>(null);
+  const [seedMermaid, setSeedMermaid] = useState<string | null>(null);
+  const [sceneKey, setSceneKey] = useState(0);
+  const [canvasOpen, setCanvasOpen] = useState(false);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
+  const [saveContent, setSaveContent] = useState("");
   const [savedDocumentId, setSavedDocumentId] = useState<string | null>(null);
 
   const setValue = (name: string, value: string) => {
@@ -39,8 +37,6 @@ export default function DiagramsPage() {
       return next;
     });
   };
-
-  const handleRendered = useCallback((svg: string) => setSvgMarkup(svg), []);
 
   const handleGenerate = async () => {
     const validation = validateAgentInput(diagramAgent.inputSchema, values);
@@ -54,8 +50,6 @@ export default function DiagramsPage() {
 
     setLoading(true);
     setError(null);
-    setCode("");
-    setSvgMarkup(null);
     setWarnings([]);
     setSavedDocumentId(null);
 
@@ -70,7 +64,9 @@ export default function DiagramsPage() {
         setError(data.error ?? "Diagram generation failed. Please try again.");
         return;
       }
-      setCode(data.output);
+      setSeedMermaid(data.output);
+      setCanvasOpen(true);
+      setSceneKey((key) => key + 1);
       setWarnings(Array.isArray(data.warnings) ? data.warnings : []);
     } catch {
       setError("Could not reach the Diagram Agent. Check your connection and try again.");
@@ -79,39 +75,22 @@ export default function DiagramsPage() {
     }
   };
 
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-      toast({ title: "Mermaid code copied", variant: "success" });
-    } catch {
-      toast({ title: "Copy failed", variant: "error" });
-    }
-  };
-
-  const handleExportSvg = async () => {
-    const outcome = await runExport({
-      exportType: "svg",
-      title: diagramTitle,
-      content: code,
-      documentId: savedDocumentId,
-      svgMarkup,
-    });
-    toast({
-      title: outcome.ok ? "SVG exported" : "Export not available",
-      description: outcome.message,
-      variant: outcome.ok ? "success" : "error",
-    });
+  const handleBlankCanvas = () => {
+    setError(null);
+    setWarnings([]);
+    setSeedMermaid(null);
+    setSavedDocumentId(null);
+    setCanvasOpen(true);
+    setSceneKey((key) => key + 1);
   };
 
   const handleClear = () => {
     setValues({ diagramType: "process-flow", direction: "TD" });
     setFieldErrors({});
-    setCode("");
-    setSvgMarkup(null);
+    setSeedMermaid(null);
     setWarnings([]);
     setError(null);
+    setCanvasOpen(false);
     setSavedDocumentId(null);
   };
 
@@ -126,8 +105,8 @@ export default function DiagramsPage() {
         <div>
           <h1 className="text-xl font-extrabold tracking-tight text-ink">AI Diagram Builder</h1>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted">
-            Describe a process or system and the Diagram Agent produces valid Mermaid.js code, rendered
-            instantly in the browser.
+            Describe a process and the Diagram Agent draws it on an editable canvas. Move shapes, add
+            text, draw freehand, then save it. Reopen any saved diagram to keep editing.
           </p>
         </div>
         <span className="rounded-full bg-softer px-3 py-1 text-[11px] font-semibold text-primary">
@@ -181,75 +160,61 @@ export default function DiagramsPage() {
                   <Sparkles size={15} />
                   {loading ? "Drawing" : "Generate Diagram"}
                 </GradientButton>
+                <GlassButton onClick={handleBlankCanvas} disabled={loading}>
+                  <PencilRuler size={14} />
+                  Blank canvas
+                </GlassButton>
                 <GlassButton onClick={handleClear} disabled={loading}>
                   <Eraser size={14} />
                   Clear
                 </GlassButton>
               </div>
+              {warnings.length > 0 ? (
+                <div className="rounded-card border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[11px] text-amber-700">
+                  {warnings.join(" ")}
+                </div>
+              ) : null}
             </div>
           </div>
         </div>
 
         <div className="lg:col-span-3">
-          <div className="flex min-h-[420px] flex-col rounded-card-lg border border-line bg-surface shadow-purple-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5">
-              <h2 className="text-sm font-bold text-ink">Diagram Preview</h2>
-              {code && !loading && !error ? (
-                <div className="flex flex-wrap gap-2">
-                  <GlassButton size="sm" onClick={handleCopy}>
-                    {copied ? <Check size={13} /> : <Copy size={13} />}
-                    {copied ? "Copied" : "Copy code"}
-                  </GlassButton>
-                  <GlassButton size="sm" onClick={handleExportSvg} disabled={!svgMarkup}>
-                    <Download size={13} />
-                    Export SVG
-                  </GlassButton>
-                  <GradientButton size="sm" onClick={() => setSaveOpen(true)}>
-                    <Save size={13} />
-                    Save to Workspace
-                  </GradientButton>
+          <div className="min-h-[420px] overflow-hidden rounded-card-lg border border-line bg-surface shadow-purple-sm">
+            {loading ? (
+              <LoadingState
+                title="The Diagram Agent is working"
+                messages={[
+                  "Reading your description",
+                  "Choosing nodes and edges",
+                  "Laying out the canvas",
+                  "Preparing editable shapes",
+                ]}
+              />
+            ) : error ? (
+              <ErrorState message={error} onRetry={handleGenerate} />
+            ) : canvasOpen ? (
+              <DiagramEditor
+                key={sceneKey}
+                seedMermaid={seedMermaid}
+                title={diagramTitle}
+                saveLabel="Save to Workspace"
+                onSave={(content) => {
+                  setSaveContent(content);
+                  setSaveOpen(true);
+                }}
+              />
+            ) : (
+              <div className="flex min-h-[420px] flex-col items-center justify-center px-6 py-12 text-center">
+                <div className="gradient-soft flex h-12 w-12 items-center justify-center rounded-card">
+                  <Workflow size={22} className="text-primary" />
                 </div>
-              ) : null}
-            </div>
-
-            <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
-              {loading ? (
-                <LoadingState
-                  title="The Diagram Agent is working"
-                  messages={[
-                    "Reading your description",
-                    "Choosing nodes and edges",
-                    "Writing Mermaid syntax",
-                    "Validating the diagram",
-                  ]}
-                />
-              ) : error ? (
-                <ErrorState message={error} onRetry={handleGenerate} />
-              ) : code ? (
-                <>
-                  {warnings.length > 0 ? (
-                    <div className="rounded-card border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[11px] text-amber-700">
-                      {warnings.join(" ")}
-                    </div>
-                  ) : null}
-                  <MermaidPreview code={code} onRendered={handleRendered} />
-                  <div>
-                    <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-muted">
-                      Mermaid source
-                    </p>
-                    <pre className="overflow-x-auto rounded-card border border-line bg-[#f8f7fc] px-4 py-3 text-[11.5px] leading-relaxed text-gray-800">
-                      {code}
-                    </pre>
-                  </div>
-                </>
-              ) : (
-                <EmptyState
-                  icon={Workflow}
-                  title="Your diagram appears here"
-                  description="Choose a diagram type, describe the flow, and the agent generates Mermaid code with a live preview."
-                />
-              )}
-            </div>
+                <h3 className="mt-4 text-sm font-bold text-ink">Your editable diagram appears here</h3>
+                <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-muted">
+                  Describe a process and generate it, or open a blank canvas to draw from scratch like a
+                  whiteboard.
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -257,7 +222,7 @@ export default function DiagramsPage() {
       <SaveToWorkspaceDialog
         open={saveOpen}
         onClose={() => setSaveOpen(false)}
-        content={code}
+        content={saveContent}
         documentType="diagram"
         agentType="diagram"
         defaultTitle={diagramTitle}

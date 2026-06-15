@@ -5,7 +5,7 @@ export const DIAGRAM_TYPES = [
   { value: "process-flow", label: "Process Flow" },
   { value: "swimlane", label: "Swimlane" },
   { value: "system-architecture", label: "System Architecture" },
-  { value: "user-journey", label: "User Journey" },
+  { value: "sequence", label: "Sequence Diagram" },
 ] as const;
 
 const TYPE_INSTRUCTIONS: Record<string, string> = {
@@ -21,11 +21,11 @@ const TYPE_INSTRUCTIONS: Record<string, string> = {
 - First line: "flowchart TB" or "flowchart LR" depending on the direction preference.
 - Group related components into subgraphs such as Frontend, Backend, Data, External Services.
 - Label every edge with the interaction, for example -->|REST| or -->|events|.`,
-  "user-journey": `Create a Mermaid user journey diagram.
-- First line: "journey".
-- Add a title line: "title <journey name>".
-- Group steps into sections with "section <phase>".
-- Each task line: "<task name>: <score 1-5>: <actor>".`,
+  sequence: `Create a Mermaid sequence diagram.
+- First line: "sequenceDiagram".
+- Declare each actor with "participant <id> as <Name>".
+- Use "->>" for a call or request and "-->>" for a response or return, each followed by a colon and a short label.
+- Keep it under 25 messages and keep the ordering chronological.`,
 };
 
 const MERMAID_SAFETY = `Mermaid syntax safety rules:

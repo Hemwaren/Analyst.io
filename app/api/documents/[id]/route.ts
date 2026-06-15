@@ -7,6 +7,7 @@ import {
   readJsonBody,
   requireUser,
 } from "@/lib/validators/api";
+import { embedDocument } from "@/lib/agents/rag/embeddings";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -41,7 +42,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
   const { data: existing, error: fetchError } = await supabase
     .from("documents")
-    .select("id, version, content")
+    .select("id, version, content, type, title")
     .eq("id", id)
     .eq("user_id", user.id)
     .single();
@@ -88,6 +89,20 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       change_note: changeNote ?? "Edited content",
     });
     if (versionError) console.error("[documents] version insert failed:", versionError.message);
+
+    // Keep the workspace search index in sync. Best effort: never block a save.
+    try {
+      await embedDocument({
+        supabase,
+        userId: user.id,
+        documentId: id,
+        type: existing.type,
+        title: title ?? existing.title,
+        content: content as string,
+      });
+    } catch (error) {
+      console.error("[documents] embedding update failed:", error instanceof Error ? error.message : error);
+    }
   }
 
   return jsonOk({ documentId: id, version: newVersion ?? existing.version, updated: true });

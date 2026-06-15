@@ -8,6 +8,24 @@ import {
   readJsonBody,
   requireUser,
 } from "@/lib/validators/api";
+import { embedDocument } from "@/lib/agents/rag/embeddings";
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+// Best effort indexing for workspace RAG. Never block or fail a save.
+async function indexDocument(
+  supabase: SupabaseClient,
+  userId: string,
+  documentId: string,
+  type: string,
+  title: string,
+  content: string
+) {
+  try {
+    await embedDocument({ supabase, userId, documentId, type, title, content });
+  } catch (error) {
+    console.error("[documents] embedding failed:", error instanceof Error ? error.message : error);
+  }
+}
 
 const ALLOWED_TYPES = [
   "brd",
@@ -86,6 +104,8 @@ export async function POST(request: NextRequest) {
 
     if (versionError) console.error("[documents] version insert failed:", versionError.message);
 
+    await indexDocument(supabase, user.id, documentId, type, title, content);
+
     return jsonOk({ documentId, version: nextVersion });
   }
 
@@ -116,6 +136,8 @@ export async function POST(request: NextRequest) {
   });
 
   if (versionError) console.error("[documents] version insert failed:", versionError.message);
+
+  await indexDocument(supabase, user.id, created.id, type, title, content);
 
   return jsonOk({ documentId: created.id, version: 1 }, 201);
 }

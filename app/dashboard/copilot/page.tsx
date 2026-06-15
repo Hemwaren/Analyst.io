@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   FileSearch,
@@ -25,6 +26,7 @@ interface ChatMessage {
   role: "user" | "assistant";
   content: string;
   task?: string;
+  sources?: { documentId: string; title: string }[];
 }
 
 const QUICK_ACTIONS = [
@@ -90,8 +92,29 @@ function CopilotWorkspace() {
       .slice(-6)
       .map((message) => `${message.role === "user" ? "User" : "Copilot"}: ${message.content.slice(0, 800)}`)
       .join("\n");
+    const historyPairs = messages.slice(-8).map((message) => ({ role: message.role, content: message.content }));
 
     try {
+      if (selectedTask === "chat") {
+        // Agentic path: the Copilot can search and read the workspace (RAG).
+        const response = await fetch("/api/copilot/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question: trimmed, history: historyPairs }),
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+          toast({ title: "Copilot request failed", description: data.error, variant: "error" });
+          setMessages((current) => current.slice(0, -1));
+          return;
+        }
+        setMessages((current) => [
+          ...current,
+          { role: "assistant", content: data.output, task: "chat", sources: data.sources ?? [] },
+        ]);
+        return;
+      }
+
       const response = await fetch("/api/agents/copilot", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -187,6 +210,20 @@ function CopilotWorkspace() {
                   ) : (
                     <div className="max-w-[92%] rounded-card-lg rounded-bl-md border border-line bg-background px-5 py-4 shadow-purple-sm">
                       <MarkdownRenderer content={message.content} />
+                      {message.sources && message.sources.length > 0 ? (
+                        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                          <span className="text-[10.5px] font-semibold text-muted">Sources</span>
+                          {message.sources.map((source) => (
+                            <Link
+                              key={source.documentId}
+                              href={`/dashboard/workspace-library/documents/${source.documentId}`}
+                              className="rounded-full border border-line bg-softer px-2 py-0.5 text-[10.5px] font-semibold text-deep transition hover:border-brand"
+                            >
+                              {source.title}
+                            </Link>
+                          ))}
+                        </div>
+                      ) : null}
                       <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
                         <GlassButton
                           size="sm"
