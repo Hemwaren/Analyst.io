@@ -19,7 +19,7 @@ import VersionHistoryPanel, { type VersionItem } from "@/components/workspace/Ve
 import { useToast } from "@/components/ui/toast";
 import { DOCUMENT_TYPE_BADGE, DOCUMENT_TYPE_LABELS } from "@/lib/utils/constants";
 import { formatDateTime } from "@/lib/utils/dates";
-import { parseSceneDocument } from "@/lib/diagrams/excalidraw-utils";
+import { parseDrawioDoc } from "@/lib/diagrams/drawio-utils";
 import { toEditableDeck } from "@/lib/slides/deck";
 import { parseDashboardDoc } from "@/lib/datalens/dashboard";
 import type { DocumentRow, EditableDeck } from "@/lib/types";
@@ -50,8 +50,8 @@ export default function DocumentDetail({ initialDocument, initialVersions }: Doc
     return toEditableDeck(document.content);
   }, [document.type, document.content]);
 
-  const diagramScene = useMemo(
-    () => (document.type === "diagram" ? parseSceneDocument(document.content) : null),
+  const diagramDoc = useMemo(
+    () => (document.type === "diagram" ? parseDrawioDoc(document.content) : null),
     [document.type, document.content]
   );
 
@@ -283,8 +283,7 @@ export default function DocumentDetail({ initialDocument, initialVersions }: Doc
           {document.type === "diagram" ? (
             <div className="overflow-hidden rounded-card-lg border border-line bg-surface shadow-purple-sm">
               <DiagramEditor
-                initialScene={diagramScene}
-                seedMermaid={diagramScene ? null : document.content}
+                initialContent={diagramDoc ? document.content : null}
                 title={document.title}
                 documentId={document.id}
                 saveLabel="Save new version"

@@ -94,6 +94,18 @@ export function validateAgentOutput(agent: AgentDefinition, raw: string): Output
     }
   }
 
+  if (spec.format === "drawio-xml") {
+    normalized = stripWrappingFence(normalized);
+    // Strip any accidental markdown xml fence
+    normalized = normalized.replace(/^```xml\s*/i, "").replace(/```\s*$/, "").trim();
+    if (!normalized.includes("<mxGraphModel") && !normalized.includes("<mxfile")) {
+      errors.push("The diagram output must be valid draw.io XML containing <mxGraphModel> or <mxfile>.");
+    }
+    if (!normalized.includes("<mxCell")) {
+      errors.push("The diagram must contain at least one <mxCell> element.");
+    }
+  }
+
   if (spec.minLength && normalized.length < spec.minLength) {
     errors.push(
       `The response is too short. Expected at least ${spec.minLength} characters of substantive content.`

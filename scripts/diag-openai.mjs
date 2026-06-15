@@ -22,12 +22,14 @@ function loadEnv(file) {
 
 const env = { ...loadEnv(".env"), ...loadEnv(".env.local") };
 const key = env.OPENAI_API_KEY || process.env.OPENAI_API_KEY || "";
+const baseURL = env.OPENAI_BASE_URL || process.env.OPENAI_BASE_URL || "";
 const model = env.OPENAI_MODEL_SMALL || "gpt-4o-mini";
 
 console.log("Key present:", key ? "yes" : "NO");
 console.log("Key length:", key.length);
 console.log("Key prefix:", key ? key.slice(0, 7) + "..." : "(none)");
 console.log("Has stray whitespace/newline:", /\s/.test(key) ? "YES (problem)" : "no");
+console.log("Base URL:", baseURL || "(default OpenAI)");
 console.log("Testing model:", model);
 
 if (!key) {
@@ -35,7 +37,7 @@ if (!key) {
   process.exit(0);
 }
 
-const client = new OpenAI({ apiKey: key });
+const client = new OpenAI({ apiKey: key, ...(baseURL ? { baseURL } : {}) });
 try {
   const r = await client.chat.completions.create({
     model,

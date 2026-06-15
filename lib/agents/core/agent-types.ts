@@ -42,7 +42,7 @@ export interface AgentInputField {
   rows?: number;
 }
 
-export type OutputFormat = "markdown" | "json" | "mermaid";
+export type OutputFormat = "markdown" | "json" | "mermaid" | "drawio-xml";
 
 export interface AgentOutputSpec {
   format: OutputFormat;

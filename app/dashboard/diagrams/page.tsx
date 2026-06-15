@@ -19,7 +19,7 @@ export default function DiagramsPage() {
   const { toast } = useToast();
   const [values, setValues] = useState<Record<string, string>>({ diagramType: "process-flow", direction: "TD" });
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [seedMermaid, setSeedMermaid] = useState<string | null>(null);
+  const [initialContent, setInitialContent] = useState<string | null>(null);
   const [sceneKey, setSceneKey] = useState(0);
   const [canvasOpen, setCanvasOpen] = useState(false);
   const [warnings, setWarnings] = useState<string[]>([]);
@@ -64,7 +64,7 @@ export default function DiagramsPage() {
         setError(data.error ?? "Diagram generation failed. Please try again.");
         return;
       }
-      setSeedMermaid(data.output);
+      setInitialContent(data.output);
       setCanvasOpen(true);
       setSceneKey((key) => key + 1);
       setWarnings(Array.isArray(data.warnings) ? data.warnings : []);
@@ -78,7 +78,7 @@ export default function DiagramsPage() {
   const handleBlankCanvas = () => {
     setError(null);
     setWarnings([]);
-    setSeedMermaid(null);
+    setInitialContent(null);
     setSavedDocumentId(null);
     setCanvasOpen(true);
     setSceneKey((key) => key + 1);
@@ -87,7 +87,7 @@ export default function DiagramsPage() {
   const handleClear = () => {
     setValues({ diagramType: "process-flow", direction: "TD" });
     setFieldErrors({});
-    setSeedMermaid(null);
+    setInitialContent(null);
     setWarnings([]);
     setError(null);
     setCanvasOpen(false);
@@ -195,7 +195,7 @@ export default function DiagramsPage() {
             ) : canvasOpen ? (
               <DiagramEditor
                 key={sceneKey}
-                seedMermaid={seedMermaid}
+                initialContent={initialContent}
                 title={diagramTitle}
                 saveLabel="Save to Workspace"
                 onSave={(content) => {

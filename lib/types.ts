@@ -149,18 +149,13 @@ export interface DataLensResult {
 }
 
 // ------------------------------------------------------------
-// Diagram Builder (Excalidraw) scene persistence
+// Diagram Builder (draw.io) persistence
 // ------------------------------------------------------------
-// Diagram documents store an Excalidraw scene so they reopen fully editable.
-// Legacy diagram documents may instead hold raw Mermaid text.
-export interface ExcalidrawScene {
-  kind: "excalidraw-scene";
+// Diagram documents store draw.io XML so they reopen fully editable.
+export interface DrawioDoc {
+  kind: "drawio-xml";
   version: 1;
-  elements: unknown[];
-  appState?: Record<string, unknown>;
-  files?: Record<string, unknown>;
-  // Original Mermaid source kept for reference and re-seeding.
-  mermaid?: string;
+  xml: string;
 }
 
 // ------------------------------------------------------------

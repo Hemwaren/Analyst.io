@@ -21,7 +21,10 @@ export function getOpenAIClient(): OpenAI {
     throw new OpenAIConfigError();
   }
   if (!cachedClient) {
-    cachedClient = new OpenAI({ apiKey });
+    cachedClient = new OpenAI({
+      apiKey,
+      baseURL: process.env.OPENAI_BASE_URL || undefined,
+    });
   }
   return cachedClient;
 }

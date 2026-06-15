@@ -31,8 +31,8 @@ export function extractSearchableText(type: string, title: string, content: stri
       return `${header}\nDashboard charts: ${titles.join(", ")}`;
     }
 
-    if (parsed.kind === "excalidraw-scene") {
-      return `${header}\nDiagram: ${typeof parsed.mermaid === "string" ? parsed.mermaid : "visual diagram"}`;
+    if (parsed.kind === "drawio-xml") {
+      return `${header}\nDiagram (draw.io): ${type}`;
     }
 
     // Some other JSON payload: fall back to the raw text.

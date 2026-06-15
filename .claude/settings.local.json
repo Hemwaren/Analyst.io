@@ -12,7 +12,13 @@
       "Bash(node -e \"const p=require\\('react-grid-layout/package.json'\\); console.log\\('name:', p.name, 'version:', p.version\\); console.log\\('main:', p.main, 'module:', p.module, 'types:', p.types||p.typings\\);\")",
       "Bash(node -e \"const m=require\\('react-grid-layout'\\); console.log\\('WidthProvider:', typeof m.WidthProvider, '| Responsive:', typeof m.Responsive, '| default:', typeof m.default\\); const p=require\\('react-grid-layout/package.json'\\); console.log\\('version:', p.version\\);\")",
       "PowerShell($c = Get-NetTCPConnection -LocalPort 4173 -State Listen -ErrorAction SilentlyContinue; if \\($c\\) { $c.OwningProcess | Select-Object -Unique | ForEach-Object { try { Stop-Process -Id $_ -Force -ErrorAction Stop; \"stopped PID $_\" } catch {} } } else { \"no listener on 4173\" })",
-      "Bash(node scripts/diag-openai.mjs)"
+      "Bash(node scripts/diag-openai.mjs)",
+      "Read(//c/Users/User/Downloads/**)",
+      "Bash(powershell -Command \"Expand-Archive -Path 'next-ai-draw-io-main.zip' -DestinationPath 'next-ai-draw-io-main' -Force\")",
+      "Bash(xargs grep -li \"mermaid\\\\|canvas\\\\|diagram\")",
+      "Bash(xargs grep -li \"drawio\\\\|react-drawio\")",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)"
     ]
   }
 }
