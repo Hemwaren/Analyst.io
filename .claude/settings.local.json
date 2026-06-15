@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(node --version)",
+      "PowerShell(npm --version)",
+      "PowerShell(Start-Sleep -Seconds 5; $pages = @\\(\"/\", \"/login\", \"/signup\", \"/forgot-password\", \"/dashboard\"\\); foreach \\($page in $pages\\) { try { $response = Invoke-WebRequest -Uri \"http://localhost:3000$page\" -UseBasicParsing -MaximumRedirection 5 -TimeoutSec 30; Write-Output \"$page -> $\\($response.StatusCode\\) \\($\\($response.Content.Length\\) bytes\\)\" } catch { Write-Output \"$page -> ERROR: $\\($_.Exception.Message\\)\" } })",
+      "mcp__Claude_Preview__preview_start"
+    ]
+  }
+}

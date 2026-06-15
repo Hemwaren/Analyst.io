@@ -1,0 +1,14 @@
+-- ============================================================
+-- Analyst.io seed file: intentionally empty.
+--
+-- This project ships with NO mock data by design:
+--   no fake documents, no fake projects, no fake profiles,
+--   no fake team members, no fake notifications, no fake stats.
+--
+-- All data is created by real users through the application.
+-- The only automatic rows are created by the handle_new_user
+-- trigger in schema.sql: the user's own profile and a single
+-- real system welcome notification at signup.
+-- ============================================================
+
+-- No statements.

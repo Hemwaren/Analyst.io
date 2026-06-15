@@ -1,0 +1,171 @@
+// Shared database row types for Analyst.io.
+
+export interface Profile {
+  id: string;
+  full_name: string | null;
+  role: string | null;
+  company: string | null;
+  avatar_url: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type ProjectStatus = "active" | "on-hold" | "completed" | "archived";
+
+export interface Project {
+  id: string;
+  user_id: string;
+  name: string;
+  description: string | null;
+  status: ProjectStatus;
+  created_at: string;
+  updated_at: string;
+  document_count?: number;
+  folder_count?: number;
+}
+
+export interface Folder {
+  id: string;
+  user_id: string;
+  project_id: string | null;
+  name: string;
+  created_at: string;
+  updated_at: string;
+  document_count?: number;
+}
+
+export type DocumentType =
+  | "brd"
+  | "user-story"
+  | "gap-analysis"
+  | "acceptance-criteria"
+  | "rtm"
+  | "use-case"
+  | "slides"
+  | "diagram"
+  | "datalens"
+  | "copilot"
+  | "note";
+
+export interface DocumentRow {
+  id: string;
+  user_id: string;
+  project_id: string | null;
+  folder_id: string | null;
+  title: string;
+  type: string;
+  content: string;
+  agent_type: string | null;
+  version: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DocumentVersion {
+  id: string;
+  document_id: string;
+  user_id: string;
+  version: number;
+  content: string;
+  change_note: string | null;
+  created_at: string;
+}
+
+export interface AgentRunRow {
+  id: string;
+  user_id: string;
+  agent_type: string;
+  input: Record<string, unknown>;
+  output: string | null;
+  status: "success" | "failed";
+  token_input: number | null;
+  token_output: number | null;
+  model: string | null;
+  created_at: string;
+}
+
+export interface ExportRow {
+  id: string;
+  user_id: string;
+  document_id: string | null;
+  export_type: string;
+  file_url: string | null;
+  created_at: string;
+}
+
+export interface NotificationRow {
+  id: string;
+  user_id: string;
+  title: string;
+  message: string;
+  read: boolean;
+  created_at: string;
+}
+
+export interface TemplateRow {
+  id: string;
+  user_id: string | null;
+  name: string;
+  description: string | null;
+  category: string | null;
+  agent_type: string | null;
+  content: string;
+  created_at: string;
+  updated_at: string;
+}
+
+// Slide deck structure produced by the Slide Agent.
+export interface SlideDeck {
+  title: string;
+  subtitle?: string;
+  audience?: string;
+  slides: Slide[];
+}
+
+export interface Slide {
+  title: string;
+  subtitle?: string;
+  bullets: string[];
+  speakerNotes?: string;
+  suggestedVisual?: string;
+}
+
+// Chart specification produced by the DataLens Agent.
+export type ChartType = "bar" | "line" | "area" | "pie";
+
+export interface ChartSpec {
+  type: ChartType;
+  title?: string;
+  xKey: string;
+  yKey: string;
+  aggregate: "sum" | "avg" | "count" | "min" | "max";
+  topN?: number;
+  sort?: "asc" | "desc" | "x";
+}
+
+export interface DataLensResult {
+  insight: string;
+  chart?: ChartSpec | null;
+}
+
+// Dataset profile computed client side from an uploaded file.
+export type ColumnType = "number" | "text" | "date" | "boolean";
+
+export interface ColumnProfile {
+  name: string;
+  type: ColumnType;
+  missing: number;
+  unique: number;
+  sample: string[];
+  min?: number;
+  max?: number;
+  mean?: number;
+}
+
+export interface DatasetProfile {
+  fileName: string;
+  rowCount: number;
+  columnCount: number;
+  missingCells: number;
+  columns: ColumnProfile[];
+}
