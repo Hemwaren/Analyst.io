@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getOpenAIClient, OpenAIConfigError, OPENAI_NOT_CONFIGURED_MESSAGE } from "@/lib/openai";
+import { describeOpenAIError, getOpenAIClient, OpenAIConfigError, OPENAI_NOT_CONFIGURED_MESSAGE } from "@/lib/openai";
 import type { AgentDefinition, AgentInput, AgentRunResult, ChatMessage } from "./agent-types";
 import { validateAgentInput } from "./input-validator";
 import { buildAgentMessages, buildRetryMessages } from "./prompt-builder";
@@ -179,9 +179,10 @@ export async function runAgent(params: RunAgentParams): Promise<AgentRunResult> 
     console.error(`[agent:${agent.id}] run failed:`, message);
     const runId = await logFailure(message);
 
+    const specific = describeOpenAIError(error);
     return {
       success: false,
-      error: "The AI request failed. Please check your connection and try again.",
+      error: specific ?? "The AI request failed. Please check your connection and try again.",
       statusCode: 502,
       runId,
     };

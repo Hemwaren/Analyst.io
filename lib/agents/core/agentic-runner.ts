@@ -2,7 +2,7 @@ import "server-only";
 
 import OpenAI from "openai";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getOpenAIClient, OpenAIConfigError, OPENAI_NOT_CONFIGURED_MESSAGE } from "@/lib/openai";
+import { describeOpenAIError, getOpenAIClient, OpenAIConfigError, OPENAI_NOT_CONFIGURED_MESSAGE } from "@/lib/openai";
 import { resolveModelForAgent } from "./model-router";
 import { saveAgentRun } from "./save-agent-run";
 import { retrieveContext } from "../rag/retrieve";
@@ -217,7 +217,7 @@ export async function runAgenticChat(params: AgenticChatParams): Promise<Agentic
       success: false,
       output: "",
       sources: [],
-      error: "The Copilot request failed. Please try again.",
+      error: describeOpenAIError(error) ?? "The Copilot request failed. Please try again.",
       statusCode: 502,
     };
   }
